@@ -5,9 +5,9 @@
  *
  * Collects the six workload dimensions — Mental Demand, Physical Demand,
  * Temporal Demand, Performance, Effort, and Frustration (Req 13.2) — each as an
- * integer on a 0–100 scale in increments of 1 (Req 13.3). The Performance
- * dimension is oriented so 0 is the best (perfect) anchor and 100 the worst
- * (failure) anchor; the other dimensions run 0 = low to 100 = high (Req 13.4).
+ * integer on a 1–10 scale in increments of 1 (Req 13.3). The Performance
+ * dimension is oriented so 1 is the best (perfect) anchor and 10 the worst
+ * (failure) anchor; the other dimensions run 1 = low to 10 = high (Req 13.4).
  *
  * Submitting with all six dimensions rated stores the scores and advances via
  * the `onSubmit` prop (Req 13.5). Submitting while any dimension is still
@@ -15,7 +15,7 @@
  * entered rating (Req 13.6).
  *
  * "Unrated" is tracked independently of the value so an untouched slider —
- * which still reports a value of 0 — is distinguishable from a deliberate 0
+ * which still reports a value of 1 — is distinguishable from a deliberate 1
  * rating. Each dimension begins unrated; interacting with its slider or number
  * input marks it rated.
  */
@@ -41,35 +41,52 @@ interface DimensionDef {
   label: string;
   /** One-line description of what the dimension measures. */
   description: string;
-  /** Anchor shown at the 0 end of the scale. */
+  /** Short guidance on how to interpret the numeric range. */
+  rangeHint: string;
+  /** Anchor shown at the 1 end of the scale. */
   lowAnchor: string;
-  /** Anchor shown at the 100 end of the scale. */
+  /** Anchor shown at the 10 end of the scale. */
   highAnchor: string;
 }
 
 /**
  * Dimension definitions with their extreme anchors (Req 13.3). The Performance
- * dimension inverts the usual orientation: 0 = best, 100 = worst (Req 13.4).
+ * dimension inverts the usual orientation: 1 = best, 10 = worst (Req 13.4).
  */
 const DIMENSION_DEFS: readonly DimensionDef[] = [
   {
     key: "mental",
     label: "Tuntutan Mental",
-    description: "Seberapa berat tuntutan mental dari tugas ini?",
+    description:
+      "Seberapa besar aktivitas berpikir, mengingat, dan membuat keputusan yang dibutuhkan tugas ini?",
+    rangeHint:
+      "1–3: Tugas terasa mudah dan tidak memerlukan banyak konsentrasi. " +
+      "4–6: Anda perlu cukup fokus dan sesekali harus berpikir keras. " +
+      "7–10: Tugas sangat menuntut — Anda harus terus-menerus berkonsentrasi penuh dan memproses banyak informasi sekaligus.",
     lowAnchor: "Sangat Rendah",
     highAnchor: "Sangat Tinggi",
   },
   {
     key: "physical",
     label: "Tuntutan Fisik",
-    description: "Seberapa berat tuntutan fisik dari tugas ini?",
+    description:
+      "Seberapa banyak gerakan fisik — seperti menggerakkan mata, tangan, atau tubuh — yang dibutuhkan tugas ini?",
+    rangeHint:
+      "1–3: Hampir tidak ada gerakan fisik; Anda bisa menyelesaikan tugas dengan santai. " +
+      "4–6: Ada gerakan yang cukup terasa, misalnya perlu sering menggeser pandangan atau menggunakan mouse secara aktif. " +
+      "7–10: Tugas sangat menguras tenaga fisik — gerakan yang cepat dan terus-menerus membuat Anda lelah.",
     lowAnchor: "Sangat Rendah",
     highAnchor: "Sangat Tinggi",
   },
   {
     key: "temporal",
     label: "Tuntutan Temporal",
-    description: "Seberapa tergesa-gesa atau terburu-buru tempo dari tugas ini?",
+    description:
+      "Seberapa tertekan Anda oleh waktu selama tugas berlangsung?",
+    rangeHint:
+      "1–3: Anda memiliki waktu yang cukup dan tidak merasa terburu-buru sama sekali. " +
+      "4–6: Ada tekanan waktu yang terasa, membuat Anda harus bekerja lebih cepat dari biasanya. " +
+      "7–10: Anda merasa sangat dikejar waktu — setiap detik terasa berharga dan Anda hampir tidak sempat berpikir.",
     lowAnchor: "Sangat Rendah",
     highAnchor: "Sangat Tinggi",
   },
@@ -77,8 +94,12 @@ const DIMENSION_DEFS: readonly DimensionDef[] = [
     key: "performance",
     label: "Performa",
     description:
-      "Seberapa berhasil Anda dalam menyelesaikan apa yang diminta?",
-    // Performance is oriented 0 = best, 100 = worst (Req 13.4).
+      "Seberapa berhasil Anda menyelesaikan tugas sesuai dengan yang diminta? (1 = sempurna, 10 = gagal total)",
+    // Performance is oriented 1 = best, 10 = worst (Req 13.4).
+    rangeHint:
+      "1–3: Anda merasa berhasil menyelesaikan tugas dengan baik — tujuan tercapai dengan sedikit atau tanpa kesalahan. " +
+      "4–6: Anda menyelesaikan tugas, namun ada beberapa bagian yang tidak berjalan seperti yang diharapkan. " +
+      "7–10: Anda merasa tidak berhasil — tugas tidak terselesaikan atau banyak bagian yang salah.",
     lowAnchor: "Sempurna",
     highAnchor: "Gagal",
   },
@@ -86,7 +107,11 @@ const DIMENSION_DEFS: readonly DimensionDef[] = [
     key: "effort",
     label: "Usaha",
     description:
-      "Seberapa keras Anda harus bekerja untuk mencapai tingkat performa Anda?",
+      "Seberapa keras Anda harus berusaha — secara mental maupun fisik — untuk mencapai tingkat performa tersebut?",
+    rangeHint:
+      "1–3: Tugas terasa mengalir dengan sendirinya; Anda tidak perlu banyak berjuang. " +
+      "4–6: Anda perlu berusaha cukup keras agar hasilnya memuaskan. " +
+      "7–10: Anda mengerahkan hampir seluruh tenaga dan perhatian — tugas ini benar-benar menguras Anda.",
     lowAnchor: "Sangat Rendah",
     highAnchor: "Sangat Tinggi",
   },
@@ -94,19 +119,23 @@ const DIMENSION_DEFS: readonly DimensionDef[] = [
     key: "frustration",
     label: "Frustrasi",
     description:
-      "Seberapa tidak aman, putus asa, jengkel, tertekan, dan kesal Anda?",
+      "Seberapa besar rasa tidak nyaman, jengkel, atau putus asa yang Anda rasakan selama tugas berlangsung?",
+    rangeHint:
+      "1–3: Anda merasa tenang dan percaya diri sepanjang tugas berlangsung. " +
+      "4–6: Ada beberapa momen yang terasa mengganggu atau membingungkan, namun masih terkendali. " +
+      "7–10: Anda merasa sangat frustrasi — situasi terasa di luar kendali dan menimbulkan stres yang signifikan.",
     lowAnchor: "Sangat Rendah",
     highAnchor: "Sangat Tinggi",
   },
 ] as const;
 
 /** Inclusive bounds and step for every dimension's scale (Req 13.3). */
-const MIN_SCORE = 0;
-const MAX_SCORE = 100;
+const MIN_SCORE = 1;
+const MAX_SCORE = 10;
 const STEP = 1;
 
 /** Default position of an untouched slider; not treated as a rating. */
-const DEFAULT_SLIDER_VALUE = 50;
+const DEFAULT_SLIDER_VALUE = 5;
 
 export interface NasaTlxProps {
   /** The scenario this questionnaire follows, shown for researcher context. */
@@ -132,7 +161,7 @@ function createInitialEntries(): EntryMap {
   return entries;
 }
 
-/** Clamp a value into [0, 100] and round it to the nearest integer (Req 13.3). */
+/** Clamp a value into [1, 10] and round it to the nearest integer (Req 13.3). */
 function normalizeScore(raw: number): number {
   if (!Number.isFinite(raw)) return MIN_SCORE;
   const clamped = Math.min(MAX_SCORE, Math.max(MIN_SCORE, raw));
@@ -194,7 +223,7 @@ export default function NasaTlx({ scenario, onSubmit }: NasaTlxProps) {
           ) : null}
         </h2>
         <p className="text-sm text-neutral-400">
-          Nilai setiap dimensi dari 0 hingga 100 berdasarkan pengalaman Anda
+          Nilai setiap dimensi dari 1 hingga 10 berdasarkan pengalaman Anda
           dalam tugas yang baru saja Anda selesaikan.
         </p>
       </header>
@@ -216,6 +245,7 @@ export default function NasaTlx({ scenario, onSubmit }: NasaTlxProps) {
           const sliderId = `${headingId}-${def.key}-slider`;
           const numberId = `${headingId}-${def.key}-number`;
           const descId = `${headingId}-${def.key}-desc`;
+          const rangeId = `${headingId}-${def.key}-range`;
           const isMissing = showMissing && !entry.rated;
           return (
             <li key={def.key} className="flex flex-col gap-3">
@@ -228,6 +258,9 @@ export default function NasaTlx({ scenario, onSubmit }: NasaTlxProps) {
                 </label>
                 <p id={descId} className="text-sm text-neutral-400">
                   {def.description}
+                </p>
+                <p id={rangeId} className="text-xs text-neutral-500 leading-relaxed">
+                  {def.rangeHint}
                 </p>
               </div>
 
@@ -246,7 +279,7 @@ export default function NasaTlx({ scenario, onSubmit }: NasaTlxProps) {
                   step={STEP}
                   value={entry.value}
                   onChange={(e) => rate(def.key, e.currentTarget.valueAsNumber)}
-                  aria-describedby={descId}
+                  aria-describedby={`${descId} ${rangeId}`}
                   aria-valuetext={
                     entry.rated ? `${entry.value}` : "belum dinilai"
                   }
@@ -282,7 +315,7 @@ export default function NasaTlx({ scenario, onSubmit }: NasaTlxProps) {
                       if (raw === "") return;
                       rate(def.key, Number(raw));
                     }}
-                    aria-describedby={descId}
+                    aria-describedby={`${descId} ${rangeId}`}
                     className="w-20 rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm text-neutral-100 focus:border-neutral-400 focus:outline-none"
                   />
                 </div>
