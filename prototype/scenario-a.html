@@ -82,6 +82,503 @@
     border-radius: 8px; padding: 16px 20px; margin-bottom: 32px; font-size: 15px;
   }
 </style>
+
+<!-- Booking Flow styles — Scenario A -->
+<style>
+  /* ── CSS Tokens ──────────────────────────────────────────────── */
+  :root {
+    --bf-bg: #1a222c;
+    --bf-surface: #222c38;
+    --bf-border: #2d3a48;
+    --bf-text: #e6edf3;
+    --bf-text-dim: #9aa7b4;
+    --bf-accent: #4a9eff;
+    --bf-accent-soft: #1e3a5f;
+    --bf-error: #ff6b6b;
+    --bf-success: #19c37d;
+  }
+
+  /* ── Progress Bar ────────────────────────────────────────────── */
+  .bf-progress {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .bf-step-pill {
+    flex: 1;
+    min-width: 80px;
+    padding: 8px 6px;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    cursor: default;
+    letter-spacing: 0.3px;
+    background: var(--bf-surface);
+    color: var(--bf-text-dim);
+    border: 1px solid var(--bf-border);
+    transition: background 0.2s, color 0.2s;
+  }
+  .bf-step-pill--done {
+    background: var(--bf-accent-soft);
+    color: var(--bf-accent);
+    border-color: var(--bf-accent);
+  }
+  .bf-step-pill--active {
+    background: var(--bf-accent);
+    color: #06121f;
+    border-color: var(--bf-accent);
+  }
+  .bf-step-pill--pending {
+    background: var(--bf-surface);
+    color: var(--bf-text-dim);
+    border-color: var(--bf-border);
+  }
+
+  /* ── Step Panels ─────────────────────────────────────────────── */
+  #booking-flow {
+    background: var(--bf-bg);
+    border: 1px solid var(--bf-border);
+    border-radius: 12px;
+    padding: 32px;
+    margin-bottom: 24px;
+  }
+  .bf-step {
+    display: none;
+    opacity: 0;
+    transform: translateX(20px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .bf-step.bf-step--active {
+    display: block;
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .bf-step-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--bf-text);
+    margin-bottom: 24px;
+  }
+
+  /* ── Buttons ─────────────────────────────────────────────────── */
+  .bf-btn-primary {
+    background: var(--bf-accent);
+    color: #06121f;
+    border: none;
+    padding: 13px 26px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .bf-btn-primary:hover:not(:disabled) { background: #6cb0ff; }
+  .bf-btn-primary:disabled {
+    background: var(--bf-surface);
+    color: var(--bf-text-dim);
+    border: 1px solid var(--bf-border);
+    cursor: not-allowed;
+  }
+  .bf-btn-secondary {
+    background: transparent;
+    color: var(--bf-text-dim);
+    border: 1px solid var(--bf-border);
+    padding: 13px 22px;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .bf-btn-secondary:hover { color: var(--bf-text); border-color: var(--bf-text-dim); }
+
+  /* ── Step Actions Row ────────────────────────────────────────── */
+  .bf-step-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 28px;
+    flex-wrap: wrap;
+  }
+
+  /* ── Inline Error ────────────────────────────────────────────── */
+  .bf-error {
+    background: rgba(255, 107, 107, 0.12);
+    border: 1px solid var(--bf-error);
+    color: var(--bf-error);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 14px;
+    margin-top: 12px;
+  }
+
+  /* ── Form Fields ─────────────────────────────────────────────── */
+  .bf-field {
+    margin-bottom: 18px;
+  }
+  .bf-field label {
+    display: block;
+    font-size: 14px;
+    color: var(--bf-text-dim);
+    margin-bottom: 7px;
+  }
+  .bf-field input {
+    width: 100%;
+    padding: 13px 14px;
+    background: var(--bf-surface);
+    border: 1px solid var(--bf-border);
+    border-radius: 8px;
+    color: var(--bf-text);
+    font-size: 15px;
+  }
+  .bf-field input:focus {
+    outline: none;
+    border-color: var(--bf-accent);
+  }
+  .bf-field-error {
+    display: block;
+    color: var(--bf-error);
+    font-size: 13px;
+    margin-top: 5px;
+    min-height: 1em;
+  }
+
+  /* ── Form Row (Step 1 search layout) ────────────────────────────── */
+  .bf-form-row {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  .bf-form-row .bf-field {
+    flex: 1;
+  }
+
+  /* ── Select inside bf-field ──────────────────────────────────────── */
+  .bf-field select {
+    width: 100%;
+    padding: 13px 14px;
+    background: var(--bf-surface);
+    border: 1px solid var(--bf-border);
+    border-radius: 8px;
+    color: var(--bf-text);
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .bf-field select:focus {
+    outline: none;
+    border-color: var(--bf-accent);
+  }
+
+  /* ── Flight Cards (Step 2) ───────────────────────────────────────── */
+  .bf-flight-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 22px;
+    margin-bottom: 12px;
+    background: var(--bf-surface);
+    border: 2px solid var(--bf-border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .bf-flight-card:hover {
+    border-color: var(--bf-text-dim);
+  }
+  .bf-flight-card--selected {
+    border-color: var(--bf-accent);
+    background: var(--bf-accent-soft);
+  }
+  .bf-flight-info .bf-flight-time {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--bf-text);
+    margin-bottom: 4px;
+  }
+  .bf-flight-info .bf-flight-meta {
+    font-size: 14px;
+    color: var(--bf-text-dim);
+  }
+  .bf-flight-price {
+    text-align: right;
+    flex-shrink: 0;
+    margin-left: 20px;
+  }
+  .bf-flight-price .bf-price-amount {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--bf-accent);
+    white-space: nowrap;
+  }
+  .bf-flight-price .bf-price-label {
+    font-size: 12px;
+    color: var(--bf-text-dim);
+    display: block;
+    margin-top: 2px;
+  }
+  #bf-flights-container {
+    margin-bottom: 8px;
+  }
+
+  /* ── Seat Grid (Step 3) ──────────────────────────────────────────── */
+  .bf-seat-legend {
+    font-size: 14px;
+    color: var(--bf-text-dim);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .bf-seat-grid {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 24px;
+  }
+  .bf-seat-row-header,
+  .bf-seat-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .bf-seat-row-num {
+    width: 28px;
+    text-align: right;
+    font-size: 12px;
+    color: var(--bf-text-dim);
+    flex-shrink: 0;
+  }
+  .bf-seat {
+    width: 42px;
+    height: 42px;
+    border-radius: 6px;
+    border: 1px solid;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .bf-seat--available {
+    background: var(--bf-surface);
+    border-color: var(--bf-border);
+    color: var(--bf-text-dim);
+  }
+  .bf-seat--available:hover {
+    border-color: var(--bf-accent);
+    color: var(--bf-text);
+  }
+  .bf-seat--occupied {
+    background: #3a2a2a;
+    border-color: #5a3a3a;
+    color: #7a5a5a;
+    cursor: not-allowed;
+  }
+  .bf-seat--selected {
+    background: var(--bf-accent);
+    border-color: var(--bf-accent);
+    color: #06121f;
+  }
+  .bf-seat-aisle {
+    width: 20px;
+    flex-shrink: 0;
+  }
+  .bf-seat-col-header {
+    width: 42px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--bf-text-dim);
+    flex-shrink: 0;
+  }
+
+  /* ── Order Summary (Step 5) ──────────────────────────────────────── */
+  .bf-summary {
+    background: var(--bf-surface);
+    border: 1px solid var(--bf-border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .bf-summary-section {
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--bf-border);
+  }
+  .bf-summary-section:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+  .bf-summary-heading {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--bf-text-dim);
+    margin-bottom: 8px;
+  }
+  .bf-summary-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 14px;
+    color: var(--bf-text);
+  }
+  .bf-summary-row--total {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--bf-accent);
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--bf-border);
+  }
+
+  /* ── Confirmation (Step 6) ───────────────────────────────────────── */
+  .bf-confirmation {
+    text-align: center;
+    padding: 20px 0;
+  }
+  .bf-confirmation-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(25, 195, 125, 0.15);
+    color: var(--bf-success);
+    font-size: 32px;
+    font-weight: bold;
+    margin-bottom: 16px;
+  }
+  .bf-confirmation h2 {
+    font-size: 24px;
+    color: var(--bf-text);
+    margin-bottom: 12px;
+  }
+  .bf-booking-code {
+    font-size: 16px;
+    color: var(--bf-text-dim);
+    margin-bottom: 20px;
+  }
+  .bf-booking-code strong {
+    font-family: monospace;
+    font-size: 20px;
+    color: var(--bf-accent);
+    letter-spacing: 2px;
+    background: var(--bf-surface);
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--bf-border);
+  }
+  .bf-confirmation-summary {
+    background: var(--bf-surface);
+    border: 1px solid var(--bf-border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    max-width: 480px;
+    margin: 0 auto 24px;
+    text-align: left;
+    font-size: 14px;
+    color: var(--bf-text);
+    line-height: 1.6;
+  }
+  .bf-researcher-note {
+    font-size: 14px;
+    color: var(--bf-text-dim);
+    max-width: 480px;
+    margin: 0 auto 28px;
+    line-height: 1.5;
+  }
+  .bf-btn-reset {
+    font-size: 15px;
+    padding: 12px 24px;
+  }
+
+  /* ── Task Checklist Panel ────────────────────────────────────────── */
+  #bf-checklist {
+    position: fixed;
+    bottom: 24px;
+    left: 24px;
+    z-index: 800;
+    width: 260px;
+    background: var(--bf-bg);
+    border: 1px solid var(--bf-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    overflow: hidden;
+    font-family: inherit;
+  }
+  .bf-cl-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--bf-surface);
+    color: var(--bf-text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid var(--bf-border);
+  }
+  .bf-cl-toggle {
+    background: transparent;
+    border: none;
+    color: var(--bf-text-dim);
+    font-size: 11px;
+    cursor: pointer;
+    padding: 0;
+  }
+  .bf-cl-body {
+    padding: 8px 0;
+  }
+  #bf-checklist[data-collapsed="true"] .bf-cl-body {
+    display: none;
+  }
+  #bf-checklist[data-collapsed="true"] .bf-cl-header {
+    border-bottom: none;
+  }
+  .bf-cl-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    font-size: 13px;
+    color: var(--bf-text-dim);
+  }
+  .bf-cl-icon {
+    font-size: 13px;
+    width: 14px;
+    text-align: center;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+  .bf-cl-item--pending {
+    color: var(--bf-text-dim);
+  }
+  .bf-cl-item--pending .bf-cl-icon {
+    color: var(--bf-text-dim);
+  }
+  .bf-cl-item--active {
+    color: var(--bf-accent);
+    font-weight: 600;
+    background: rgba(74, 158, 255, 0.08);
+  }
+  .bf-cl-item--active .bf-cl-icon {
+    color: var(--bf-accent);
+  }
+  .bf-cl-item--done {
+    color: var(--bf-text);
+  }
+  .bf-cl-item--done .bf-cl-icon {
+    color: var(--bf-success);
+  }
+</style>
 </head>
 <body>
 <div class="scenario-tag">SCENARIO A — Baseline: calm, low cognitive load</div>
@@ -105,46 +602,698 @@
 
     <div class="task-note">Your task: find the cheapest morning flight from Jakarta to Bali and start booking it.</div>
 
-    <div class="card">
-      <div class="form-row">
-        <div class="field">
-          <label for="from">From</label>
-          <input id="from" type="text" value="Jakarta (CGK)" />
+    <!-- QA Scenario A -->
+    <!-- Booking Flow container — replaces the two original .card elements -->
+    <div id="booking-flow">
+      <!-- Progress Bar: 6 pills -->
+      <div class="bf-progress" id="bf-progress">
+        <button type="button" class="bf-step-pill" data-step="1">1. Cari</button>
+        <button type="button" class="bf-step-pill" data-step="2">2. Pilih Penerbangan</button>
+        <button type="button" class="bf-step-pill" data-step="3">3. Pilih Kursi</button>
+        <button type="button" class="bf-step-pill" data-step="4">4. Data Penumpang</button>
+        <button type="button" class="bf-step-pill" data-step="5">5. Ringkasan</button>
+        <button type="button" class="bf-step-pill" data-step="6">6. Konfirmasi</button>
+      </div>
+
+      <!-- Step 1: Cari Penerbangan -->
+      <div class="bf-step" data-step="1">
+        <h2 class="bf-step-title">Cari Penerbangan</h2>
+        <div class="bf-form-row">
+          <div class="bf-field">
+            <label for="bf-from">From</label>
+            <input id="bf-from" type="text" value="Jakarta (CGK)" />
+          </div>
+          <div class="bf-field">
+            <label for="bf-to">To</label>
+            <input id="bf-to" type="text" value="Bali (DPS)" />
+          </div>
         </div>
-        <div class="field">
-          <label for="to">To</label>
-          <input id="to" type="text" value="Bali (DPS)" />
+        <div class="bf-form-row">
+          <div class="bf-field">
+            <label for="bf-departure">Departure</label>
+            <input id="bf-departure" type="date" value="2026-07-14" />
+          </div>
+          <div class="bf-field">
+            <label for="bf-passengers">Passengers</label>
+            <select id="bf-passengers">
+              <option value="1" selected>1 Adult</option>
+              <option value="2">2 Adults</option>
+              <option value="3">3 Adults</option>
+            </select>
+          </div>
+        </div>
+        <div class="bf-step-actions">
+          <button type="button" class="bf-btn-primary bf-btn-search" onclick="goToStep(2)">Search flights →</button>
         </div>
       </div>
-      <div class="form-row">
-        <div class="field">
-          <label for="date">Departure</label>
-          <input id="date" type="date" value="2026-07-14" />
-        </div>
-        <div class="field">
-          <label for="pax">Passengers</label>
-          <select id="pax"><option>1 adult</option><option>2 adults</option></select>
+
+      <!-- Step 2: Pilih Penerbangan (content added in Task 3) -->
+      <div class="bf-step" data-step="2">
+        <h2 class="bf-step-title">Pilih Penerbangan</h2>
+        <div id="bf-flights-container"></div>
+        <div class="bf-step-actions">
+          <button type="button" class="bf-btn-secondary" onclick="goToStep(1)">← Kembali</button>
+          <button type="button" class="bf-btn-primary" id="bf-btn-select-flight" disabled onclick="goToStep(3)">Pilih &amp; Lanjutkan →</button>
         </div>
       </div>
-      <button class="btn">Search flights</button>
+
+      <!-- Step 3: Pilih Kursi -->
+      <div class="bf-step" data-step="3">
+        <h2 class="bf-step-title">Pilih Kursi</h2>
+        <p class="bf-seat-legend">
+          <span class="bf-seat bf-seat--available">○</span> Tersedia &nbsp;
+          <span class="bf-seat bf-seat--occupied">✕</span> Terisi &nbsp;
+          <span class="bf-seat bf-seat--selected">★</span> Dipilih
+        </p>
+        <div class="bf-seat-grid" id="bf-seat-grid"><!-- populated by renderSeatGrid() --></div>
+        <div class="bf-step-actions">
+          <button type="button" class="bf-btn-secondary" onclick="goToStep(2)">← Kembali</button>
+          <button type="button" class="bf-btn-primary" id="bf-btn-confirm-seat" disabled onclick="goToStep(4)">Konfirmasi Kursi →</button>
+        </div>
+      </div>
+
+      <!-- Step 4: Data Penumpang -->
+      <div class="bf-step" data-step="4">
+        <h2 class="bf-step-title">Data Penumpang</h2>
+        <div class="bf-field">
+          <label for="bf-pax-name">Nama Lengkap</label>
+          <input id="bf-pax-name" type="text" placeholder="Contoh: Budi Santoso" />
+          <span class="bf-field-error" id="bf-pax-name-err"></span>
+        </div>
+        <div class="bf-field">
+          <label for="bf-pax-email">Alamat Email</label>
+          <input id="bf-pax-email" type="email" placeholder="Contoh: budi@email.com" />
+          <span class="bf-field-error" id="bf-pax-email-err"></span>
+        </div>
+        <div class="bf-field">
+          <label for="bf-pax-phone">Nomor HP</label>
+          <input id="bf-pax-phone" type="text" placeholder="Contoh: 08123456789" />
+          <span class="bf-field-error" id="bf-pax-phone-err"></span>
+        </div>
+        <div class="bf-step-actions">
+          <button type="button" class="bf-btn-secondary" onclick="goToStep(3)">← Kembali</button>
+          <button type="button" class="bf-btn-primary" onclick="goToStep(5)">Lanjutkan ke Ringkasan →</button>
+        </div>
+      </div>
+
+      <!-- Step 5: Ringkasan & Bayar -->
+      <div class="bf-step" data-step="5">
+        <h2 class="bf-step-title">Ringkasan Pesanan</h2>
+        <div class="bf-summary" id="bf-summary"></div>
+        <div class="bf-step-actions">
+          <button type="button" class="bf-btn-secondary" onclick="goToStep(4)">← Kembali ke Data Penumpang</button>
+          <button type="button" class="bf-btn-primary bf-btn-pay" onclick="goToStep(6)">Bayar Sekarang →</button>
+        </div>
+      </div>
+
+      <!-- Step 6: Konfirmasi -->
+      <div class="bf-step" data-step="6">
+        <div class="bf-confirmation">
+          <div class="bf-confirmation-icon">✓</div>
+          <h2>Pemesanan Berhasil!</h2>
+          <p class="bf-booking-code">Kode Booking: <strong id="bf-booking-code-display">--------</strong></p>
+          <div class="bf-confirmation-summary" id="bf-confirmation-summary"></div>
+          <p class="bf-researcher-note">
+            Tugas selesai. Silakan beritahu peneliti bahwa Anda telah menyelesaikan proses booking.
+          </p>
+          <button type="button" class="bf-btn-secondary bf-btn-reset" onclick="resetFlow()">↺ Mulai Ulang Studi</button>
+        </div>
+      </div>
     </div>
 
-    <div class="card">
-      <div class="flight">
-        <div class="flight-info"><h3>07:10 → 09:00</h3><p>Garuda Indonesia · Direct · 1h 50m</p></div>
-        <div class="flight-price"><div class="amount">Rp 812,000</div></div>
+    <!-- Task Checklist Panel -->
+    <div id="bf-checklist" data-collapsed="false">
+      <div class="bf-cl-header" onclick="toggleChecklist()">
+        <span>✈ Task Progress</span>
+        <button type="button" class="bf-cl-toggle" aria-label="Toggle checklist">▼</button>
       </div>
-      <div class="flight">
-        <div class="flight-info"><h3>09:35 → 11:25</h3><p>Citilink · Direct · 1h 50m</p></div>
-        <div class="flight-price"><div class="amount">Rp 749,000</div></div>
-      </div>
-      <div class="flight">
-        <div class="flight-info"><h3>13:20 → 15:15</h3><p>Batik Air · Direct · 1h 55m</p></div>
-        <div class="flight-price"><div class="amount">Rp 905,000</div></div>
+      <div class="bf-cl-body">
+        <div class="bf-cl-item" data-step="1"><span class="bf-cl-icon">○</span> Cari Penerbangan</div>
+        <div class="bf-cl-item" data-step="2"><span class="bf-cl-icon">○</span> Pilih Penerbangan</div>
+        <div class="bf-cl-item" data-step="3"><span class="bf-cl-icon">○</span> Pilih Kursi</div>
+        <div class="bf-cl-item" data-step="4"><span class="bf-cl-icon">○</span> Data Penumpang</div>
+        <div class="bf-cl-item" data-step="5"><span class="bf-cl-icon">○</span> Ringkasan &amp; Bayar</div>
+        <div class="bf-cl-item" data-step="6"><span class="bf-cl-icon">○</span> Konfirmasi</div>
       </div>
     </div>
+
   </div>
 </main>
 <footer><div class="wrap">SkyBook — research prototype · Scenario A</div></footer>
+
+<script>
+// ── Constants ────────────────────────────────────────────────────────────────
+var FLIGHTS = [
+  { id: "GA001", time: "07:10 → 09:00", airline: "Garuda Indonesia", duration: "1h 50m", price: 812000 },
+  { id: "QG002", time: "09:35 → 11:25", airline: "Citilink",          duration: "1h 50m", price: 749000 },
+  { id: "ID003", time: "13:20 → 15:15", airline: "Batik Air",         duration: "1h 55m", price: 905000 }
+];
+
+var OCCUPIED_SEATS = ["1A", "1F", "2C", "2D", "3B", "3E", "4A", "4D"];
+var SEAT_FEE = 50000;
+var BOOKING_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+// ── State ─────────────────────────────────────────────────────────────────────
+var bookingState = {
+  currentStep: 1,
+  selectedFlight: null,   // { id, time, airline, duration, price } | null
+  selectedSeat: null,     // string e.g. "2B" | null
+  passenger: { name: "", email: "", phone: "" },
+  bookingCode: ""
+};
+
+// ── Step 2: renderFlightList ──────────────────────────────────────────────────
+// Clears and re-renders .bf-flight-card elements from the FLIGHTS array.
+// Called whenever Step 2 is entered (from goToStep).
+function renderFlightList() {
+  var container = document.getElementById("bf-flights-container");
+  if (!container) return;
+
+  // Clear any previous content (e.g. after a reset)
+  while (container.firstChild) {
+    container.removeChild(container.firstChild);
+  }
+
+  for (var i = 0; i < FLIGHTS.length; i++) {
+    (function(flight) {
+      var card = document.createElement("div");
+      card.className = "bf-flight-card";
+      card.setAttribute("data-flight-id", flight.id);
+
+      // Format price as "Rp 812.000"
+      var priceFormatted = "Rp " + flight.price.toLocaleString("id-ID");
+
+      card.innerHTML =
+        '<div class="bf-flight-info">' +
+          '<div class="bf-flight-time">' + flight.time + '</div>' +
+          '<div class="bf-flight-meta">' + flight.airline + ' &nbsp;·&nbsp; ' + flight.duration + '</div>' +
+        '</div>' +
+        '<div class="bf-flight-price">' +
+          '<div class="bf-price-amount">' + priceFormatted + '</div>' +
+          '<span class="bf-price-label">per orang</span>' +
+        '</div>';
+
+      card.addEventListener("click", function() {
+        // Deselect previously selected card
+        var allCards = container.querySelectorAll(".bf-flight-card");
+        for (var j = 0; j < allCards.length; j++) {
+          allCards[j].classList.remove("bf-flight-card--selected");
+        }
+        // Mark this card selected
+        card.classList.add("bf-flight-card--selected");
+        // Save to state
+        bookingState.selectedFlight = flight;
+        // Enable the proceed button
+        var btn = document.getElementById("bf-btn-select-flight");
+        if (btn) btn.disabled = false;
+        // Clear any existing inline error
+        var step2Panel = document.querySelector(".bf-step[data-step='2']");
+        if (step2Panel) clearInlineErrors(step2Panel);
+      });
+
+      container.appendChild(card);
+    })(FLIGHTS[i]);
+  }
+
+  // Re-apply selected state if a flight was already chosen (e.g. after going back)
+  if (bookingState.selectedFlight) {
+    var cards = container.querySelectorAll(".bf-flight-card");
+    for (var k = 0; k < cards.length; k++) {
+      if (cards[k].getAttribute("data-flight-id") === bookingState.selectedFlight.id) {
+        cards[k].classList.add("bf-flight-card--selected");
+      }
+    }
+    var proceedBtn = document.getElementById("bf-btn-select-flight");
+    if (proceedBtn) proceedBtn.disabled = false;
+  }
+}
+
+// ── Step 3: renderSeatGrid ────────────────────────────────────────────────────
+// Builds the 3+3 cabin grid: 1 header row + 4 seat rows (1A–4F).
+// Wraps all DOM operations in try/catch; on failure shows static fallback text.
+function renderSeatGrid() {
+  var gridEl = document.getElementById("bf-seat-grid");
+  if (!gridEl) return;
+
+  // Clear any previous content (e.g. after a reset)
+  while (gridEl.firstChild) {
+    gridEl.removeChild(gridEl.firstChild);
+  }
+
+  try {
+    var COLS = ["A", "B", "C", "D", "E", "F"];
+
+    // ── Header row: empty row-num spacer + A B C [aisle] D E F ──────────────
+    var headerRow = document.createElement("div");
+    headerRow.className = "bf-seat-row-header";
+
+    // Spacer aligned with row number column
+    var spacer = document.createElement("div");
+    spacer.className = "bf-seat-row-num";
+    headerRow.appendChild(spacer);
+
+    for (var ci = 0; ci < COLS.length; ci++) {
+      if (ci === 3) {
+        // Aisle gap between C and D
+        var aisle = document.createElement("div");
+        aisle.className = "bf-seat-aisle";
+        headerRow.appendChild(aisle);
+      }
+      var colHead = document.createElement("div");
+      colHead.className = "bf-seat-col-header";
+      colHead.textContent = COLS[ci];
+      headerRow.appendChild(colHead);
+    }
+    gridEl.appendChild(headerRow);
+
+    // ── Seat rows 1–4 ────────────────────────────────────────────────────────
+    for (var row = 1; row <= 4; row++) {
+      var seatRow = document.createElement("div");
+      seatRow.className = "bf-seat-row";
+
+      // Row number label
+      var rowNum = document.createElement("div");
+      rowNum.className = "bf-seat-row-num";
+      rowNum.textContent = row;
+      seatRow.appendChild(rowNum);
+
+      for (var colIdx = 0; colIdx < COLS.length; colIdx++) {
+        if (colIdx === 3) {
+          // Aisle gap
+          var aisleGap = document.createElement("div");
+          aisleGap.className = "bf-seat-aisle";
+          seatRow.appendChild(aisleGap);
+        }
+
+        var seatId = row + COLS[colIdx];        // e.g. "1A"
+        var isOccupied = false;
+        for (var oi = 0; oi < OCCUPIED_SEATS.length; oi++) {
+          if (OCCUPIED_SEATS[oi] === seatId) { isOccupied = true; break; }
+        }
+
+        var seatBtn = document.createElement("button");
+        seatBtn.type = "button";
+        seatBtn.setAttribute("data-id", seatId);
+        seatBtn.textContent = seatId;
+
+        if (isOccupied) {
+          seatBtn.className = "bf-seat bf-seat--occupied";
+          // No click handler for occupied seats
+        } else {
+          // Restore selected state if this seat was already chosen (e.g. back navigation)
+          if (bookingState.selectedSeat === seatId) {
+            seatBtn.className = "bf-seat bf-seat--selected";
+          } else {
+            seatBtn.className = "bf-seat bf-seat--available";
+          }
+
+          seatBtn.addEventListener("click", (function(id, btn) {
+            return function() {
+              var confirmBtn = document.getElementById("bf-btn-confirm-seat");
+              var step3Panel = document.querySelector(".bf-step[data-step='3']");
+
+              if (btn.classList.contains("bf-seat--selected")) {
+                // Deselect
+                btn.classList.remove("bf-seat--selected");
+                btn.classList.add("bf-seat--available");
+                bookingState.selectedSeat = null;
+                if (confirmBtn) confirmBtn.disabled = true;
+              } else {
+                // Deselect any currently selected seat
+                var allSeats = document.querySelectorAll(".bf-seat--selected");
+                for (var si = 0; si < allSeats.length; si++) {
+                  allSeats[si].classList.remove("bf-seat--selected");
+                  allSeats[si].classList.add("bf-seat--available");
+                }
+                // Select this seat
+                btn.classList.remove("bf-seat--available");
+                btn.classList.add("bf-seat--selected");
+                bookingState.selectedSeat = id;
+                if (confirmBtn) confirmBtn.disabled = false;
+                // Clear any inline error
+                if (step3Panel) clearInlineErrors(step3Panel);
+              }
+            };
+          })(seatId, seatBtn));
+        }
+
+        seatRow.appendChild(seatBtn);
+      }
+
+      gridEl.appendChild(seatRow);
+    }
+
+    // Re-enable confirm button if a seat was already selected (back navigation)
+    var confirmBtn = document.getElementById("bf-btn-confirm-seat");
+    if (confirmBtn) {
+      confirmBtn.disabled = bookingState.selectedSeat === null;
+    }
+
+  } catch (e) {
+    gridEl.textContent = "Browser tidak mendukung grid kursi. Silakan refresh halaman.";
+  }
+}
+
+
+function generateBookingCode() {
+  var result = "";
+  for (var i = 0; i < 8; i++) {
+    result += BOOKING_CODE_CHARS[Math.floor(Math.random() * BOOKING_CODE_CHARS.length)];
+  }
+  return result;
+}
+
+// ── Core: validate ────────────────────────────────────────────────────────────
+// Returns true if the step's minimum conditions are satisfied.
+function validate(step) {
+  if (step === 1) return true;
+  if (step === 2) return bookingState.selectedFlight !== null;
+  if (step === 3) return bookingState.selectedSeat !== null;
+  if (step === 4) {
+    var p = bookingState.passenger;
+    return p.name.trim() !== "" && p.email.trim() !== "" && p.phone.trim() !== "";
+  }
+  if (step === 5) return true;
+  return true;
+}
+
+// ── Core: showInlineError ─────────────────────────────────────────────────────
+// Inserts or updates a .bf-error element inside containerEl.
+function showInlineError(containerEl, message) {
+  var existing = containerEl.querySelector(".bf-error");
+  if (!existing) {
+    existing = document.createElement("div");
+    existing.className = "bf-error";
+    containerEl.appendChild(existing);
+  }
+  existing.textContent = message;
+}
+
+// ── Core: clearInlineErrors ───────────────────────────────────────────────────
+function clearInlineErrors(containerEl) {
+  var errors = containerEl ? containerEl.querySelectorAll(".bf-error") : document.querySelectorAll(".bf-error");
+  for (var i = 0; i < errors.length; i++) {
+    errors[i].parentNode.removeChild(errors[i]);
+  }
+  // Also clear field-level errors
+  var fieldErrors = document.querySelectorAll(".bf-field-error");
+  for (var j = 0; j < fieldErrors.length; j++) {
+    fieldErrors[j].textContent = "";
+  }
+}
+
+// ── Core: render ──────────────────────────────────────────────────────────────
+// Two-tick transition:
+//   Tick 1  — remove bf-step--active from the currently visible step (triggers CSS fade-out).
+//   Tick 2  — set display:none on old step, display:block + bf-step--active on new step (triggers CSS fade-in).
+function render() {
+  var allSteps = document.querySelectorAll(".bf-step");
+  var targetStep = null;
+
+  // Tick 1: remove active class from the current visible step
+  for (var i = 0; i < allSteps.length; i++) {
+    var s = allSteps[i];
+    if (parseInt(s.getAttribute("data-step"), 10) === bookingState.currentStep) {
+      targetStep = s;
+    } else if (s.classList.contains("bf-step--active")) {
+      s.classList.remove("bf-step--active");
+    }
+  }
+
+  // Tick 2: via requestAnimationFrame — hide old, show new
+  requestAnimationFrame(function() {
+    for (var i = 0; i < allSteps.length; i++) {
+      var s = allSteps[i];
+      var stepNum = parseInt(s.getAttribute("data-step"), 10);
+      if (stepNum !== bookingState.currentStep) {
+        s.style.display = "none";
+        s.classList.remove("bf-step--active");
+      }
+    }
+    if (targetStep) {
+      targetStep.style.display = "block";
+      // Another frame ensures display:block is painted before the transition starts
+      requestAnimationFrame(function() {
+        targetStep.classList.add("bf-step--active");
+      });
+    }
+
+    // Update progress bar pills
+    var pills = document.querySelectorAll(".bf-step-pill");
+    for (var j = 0; j < pills.length; j++) {
+      var pill = pills[j];
+      var n = parseInt(pill.getAttribute("data-step"), 10);
+      pill.classList.remove("bf-step-pill--done", "bf-step-pill--active", "bf-step-pill--pending");
+      if (n < bookingState.currentStep) {
+        pill.classList.add("bf-step-pill--done");
+      } else if (n === bookingState.currentStep) {
+        pill.classList.add("bf-step-pill--active");
+      } else {
+        pill.classList.add("bf-step-pill--pending");
+      }
+    }
+  });
+}
+
+function formatRupiah(num) {
+  return "Rp " + num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+// ── Step 5: renderSummary ─────────────────────────────────────────────────────
+function renderSummary() {
+  var sumEl = document.getElementById("bf-summary");
+  if (!sumEl) return;
+  var fl = bookingState.selectedFlight;
+  var seat = bookingState.selectedSeat || "-";
+  var pax = bookingState.passenger;
+  var flightPrice = fl ? fl.price : 0;
+  var totalPrice = flightPrice + SEAT_FEE;
+
+  sumEl.innerHTML =
+    '<div class="bf-summary-section">' +
+      '<div class="bf-summary-heading">Penerbangan Dipilih</div>' +
+      '<div class="bf-summary-row"><span>Maskapai:</span><strong>' + (fl ? fl.airline : '-') + ' (' + (fl ? fl.id : '-') + ')</strong></div>' +
+      '<div class="bf-summary-row"><span>Waktu &amp; Durasi:</span><span>' + (fl ? fl.time : '-') + ' (' + (fl ? fl.duration : '-') + ')</span></div>' +
+      '<div class="bf-summary-row"><span>Rute:</span><span>Jakarta (CGK) → Bali (DPS)</span></div>' +
+    '</div>' +
+    '<div class="bf-summary-section">' +
+      '<div class="bf-summary-heading">Kursi Dipilih</div>' +
+      '<div class="bf-summary-row"><span>Nomor Kursi:</span><strong>' + seat + '</strong></div>' +
+    '</div>' +
+    '<div class="bf-summary-section">' +
+      '<div class="bf-summary-heading">Data Penumpang</div>' +
+      '<div class="bf-summary-row"><span>Nama Lengkap:</span><span>' + (pax.name || '-') + '</span></div>' +
+      '<div class="bf-summary-row"><span>Alamat Email:</span><span>' + (pax.email || '-') + '</span></div>' +
+      '<div class="bf-summary-row"><span>Nomor HP:</span><span>' + (pax.phone || '-') + '</span></div>' +
+    '</div>' +
+    '<div class="bf-summary-section">' +
+      '<div class="bf-summary-heading">Rincian Pembayaran</div>' +
+      '<div class="bf-summary-row"><span>Harga Tiket:</span><span>' + formatRupiah(flightPrice) + '</span></div>' +
+      '<div class="bf-summary-row"><span>Biaya Kursi:</span><span>' + formatRupiah(SEAT_FEE) + '</span></div>' +
+      '<div class="bf-summary-row bf-summary-row--total"><span>Total:</span><span>' + formatRupiah(totalPrice) + '</span></div>' +
+    '</div>';
+}
+
+// ── Step 6: renderConfirmation ────────────────────────────────────────────────
+function renderConfirmation() {
+  var confEl = document.getElementById("bf-confirmation-summary");
+  if (!confEl) return;
+  var fl = bookingState.selectedFlight;
+  var seat = bookingState.selectedSeat || "-";
+  var pax = bookingState.passenger;
+
+  confEl.innerHTML =
+    '<div style="margin-bottom:8px;"><strong>' + (fl ? fl.airline : '-') + ' (' + (fl ? fl.id : '-') + ')</strong></div>' +
+    '<div>Waktu: ' + (fl ? fl.time : '-') + ' | Kursi: <strong>' + seat + '</strong></div>' +
+    '<div>Penumpang: ' + (pax.name || '-') + ' (' + (pax.email || '-') + ')</div>' +
+    '<div style="margin-top:6px; font-weight:600; color:var(--bf-accent);">Total: ' + formatRupiah((fl ? fl.price : 0) + SEAT_FEE) + ' (Lunas)</div>';
+}
+
+// ── Checklist logic ───────────────────────────────────────────────────────────
+function updateChecklist(newStep) {
+  var items = document.querySelectorAll(".bf-cl-item");
+  for (var i = 0; i < items.length; i++) {
+    var item = items[i];
+    var stepNum = parseInt(item.getAttribute("data-step"), 10);
+    var iconEl = item.querySelector(".bf-cl-icon");
+    item.classList.remove("bf-cl-item--done", "bf-cl-item--active", "bf-cl-item--pending");
+    if (stepNum < newStep) {
+      item.classList.add("bf-cl-item--done");
+      if (iconEl) iconEl.textContent = "✓";
+    } else if (stepNum === newStep) {
+      item.classList.add("bf-cl-item--active");
+      if (iconEl) iconEl.textContent = "→";
+    } else {
+      item.classList.add("bf-cl-item--pending");
+      if (iconEl) iconEl.textContent = "○";
+    }
+  }
+}
+
+function toggleChecklist() {
+  var cl = document.getElementById("bf-checklist");
+  if (!cl) return;
+  var collapsed = cl.getAttribute("data-collapsed") === "true";
+  cl.setAttribute("data-collapsed", collapsed ? "false" : "true");
+  var toggleBtn = cl.querySelector(".bf-cl-toggle");
+  if (toggleBtn) {
+    toggleBtn.textContent = collapsed ? "▼" : "▶";
+  }
+}
+
+// ── Core: goToStep ────────────────────────────────────────────────────────────
+// If advancing (n > currentStep): validate first, abort on failure.
+// If retreating (n < currentStep): navigate directly without validation.
+function goToStep(n) {
+  var current = bookingState.currentStep;
+
+  if (n > current) {
+    // If advancing from step 4, sync input values first
+    if (current === 4) {
+      var nameEl = document.getElementById("bf-pax-name");
+      var emailEl = document.getElementById("bf-pax-email");
+      var phoneEl = document.getElementById("bf-pax-phone");
+      if (nameEl) bookingState.passenger.name = nameEl.value;
+      if (emailEl) bookingState.passenger.email = emailEl.value;
+      if (phoneEl) bookingState.passenger.phone = phoneEl.value;
+    }
+
+    // Validate the current step before advancing
+    if (!validate(current)) {
+      // Validation failed — show inline error and stay on current step
+      var currentPanel = document.querySelector(".bf-step[data-step='" + current + "']");
+      if (currentPanel) {
+        if (current === 2) {
+          showInlineError(currentPanel, "Silakan pilih salah satu penerbangan terlebih dahulu.");
+        } else if (current === 3) {
+          showInlineError(currentPanel, "Silakan pilih kursi sebelum melanjutkan.");
+        } else if (current === 4) {
+          var nameEl = document.getElementById("bf-pax-name");
+          var emailEl = document.getElementById("bf-pax-email");
+          var phoneEl = document.getElementById("bf-pax-phone");
+          var nameErr = document.getElementById("bf-pax-name-err");
+          var emailErr = document.getElementById("bf-pax-email-err");
+          var phoneErr = document.getElementById("bf-pax-phone-err");
+          if (nameEl && nameEl.value.trim() === "" && nameErr) {
+            nameErr.textContent = "Nama lengkap tidak boleh kosong.";
+          }
+          if (emailEl && emailEl.value.trim() === "" && emailErr) {
+            emailErr.textContent = "Alamat email tidak boleh kosong.";
+          }
+          if (phoneEl && phoneEl.value.trim() === "" && phoneErr) {
+            phoneErr.textContent = "Nomor HP tidak boleh kosong.";
+          }
+        }
+      }
+      return;
+    }
+  }
+
+  // Clear inline errors from the step we're leaving
+  var leavingPanel = document.querySelector(".bf-step[data-step='" + current + "']");
+  if (leavingPanel) {
+    clearInlineErrors(leavingPanel);
+  }
+
+  // Special actions when arriving at certain steps
+  if (n === 2) {
+    renderFlightList();
+  }
+  if (n === 3) {
+    renderSeatGrid();
+  }
+  if (n === 4) {
+    var nameEl = document.getElementById("bf-pax-name");
+    var emailEl = document.getElementById("bf-pax-email");
+    var phoneEl = document.getElementById("bf-pax-phone");
+    if (nameEl && bookingState.passenger.name) nameEl.value = bookingState.passenger.name;
+    if (emailEl && bookingState.passenger.email) emailEl.value = bookingState.passenger.email;
+    if (phoneEl && bookingState.passenger.phone) phoneEl.value = bookingState.passenger.phone;
+  }
+  if (n === 5) {
+    renderSummary();
+  }
+  if (n === 6) {
+    bookingState.bookingCode = generateBookingCode();
+    var codeDisplay = document.getElementById("bf-booking-code-display");
+    if (codeDisplay) codeDisplay.textContent = bookingState.bookingCode;
+    renderConfirmation();
+  }
+
+  bookingState.currentStep = n;
+  render();
+
+  // Update checklist
+  if (typeof updateChecklist === "function") {
+    updateChecklist(n);
+  }
+}
+
+// ── Core: resetFlow ───────────────────────────────────────────────────────────
+// Clears all errors, deselects seats, empties passenger form, resets state to initial values.
+function resetFlow() {
+  // Clear all inline errors
+  clearInlineErrors(null);
+
+  // Deselect any selected seats
+  var selectedSeats = document.querySelectorAll(".bf-seat--selected");
+  for (var i = 0; i < selectedSeats.length; i++) {
+    selectedSeats[i].classList.remove("bf-seat--selected");
+    selectedSeats[i].classList.add("bf-seat--available");
+  }
+
+  // Clear passenger form inputs
+  var paxInputs = ["bf-pax-name", "bf-pax-email", "bf-pax-phone"];
+  for (var j = 0; j < paxInputs.length; j++) {
+    var el = document.getElementById(paxInputs[j]);
+    if (el) el.value = "";
+  }
+
+  // Clear flight card selections
+  var selectedCards = document.querySelectorAll(".bf-flight-card--selected");
+  for (var k = 0; k < selectedCards.length; k++) {
+    selectedCards[k].classList.remove("bf-flight-card--selected");
+  }
+
+  // Disable action buttons that require a selection
+  var selectFlightBtn = document.getElementById("bf-btn-select-flight");
+  if (selectFlightBtn) selectFlightBtn.disabled = true;
+  var confirmSeatBtn = document.getElementById("bf-btn-confirm-seat");
+  if (confirmSeatBtn) confirmSeatBtn.disabled = true;
+
+  // Reset state to initial values
+  bookingState.currentStep = 1;
+  bookingState.selectedFlight = null;
+  bookingState.selectedSeat = null;
+  bookingState.passenger = { name: "", email: "", phone: "" };
+  bookingState.bookingCode = "";
+
+  render();
+
+  if (typeof updateChecklist === "function") {
+    updateChecklist(1);
+  }
+}
+
+// Global export for inline onclick handlers / test access
+window.BookingFlow = {
+  state: bookingState,
+  goToStep: goToStep,
+  render: render,
+  validate: validate,
+  showInlineError: showInlineError,
+  resetFlow: resetFlow,
+  generateBookingCode: generateBookingCode
+};
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+// Run on DOMContentLoaded to initialise the first step.
+document.addEventListener("DOMContentLoaded", function() {
+  render();
+  if (typeof updateChecklist === "function") {
+    updateChecklist(1);
+  }
+});
+</script>
 </body>
 </html>
