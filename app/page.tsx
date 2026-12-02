@@ -5,14 +5,12 @@ export default function Home() {
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-8 px-6 py-16">
       <header className="flex flex-col gap-4">
         <p className="text-sm font-medium uppercase tracking-widest text-neutral-400">
-          Penelitian antarmuka adaptif
+          Adaptive Interface
         </p>
         <h1 className="text-4xl font-semibold sm:text-5xl">WebCog-Net</h1>
         <p className="max-w-2xl text-lg text-neutral-300">
-          Antarmuka web yang sadar beban kognitif dan mampu menyederhanakan
-          tampilan sebagai respons terhadap beban kerja yang terdeteksi. Semua
-          proses — computer vision, inferensi, dan logika adaptif — berjalan
-          sepenuhnya di browser Anda dengan model Privasi-sejak-Desain.
+          Antarmuka web adaptif terhadap beban kognitif, menyesuaikan
+          tampilan. Semua proses berjalan sepenuhnya di browser dengan model privacy-by-design.
         </p>
       </header>
 

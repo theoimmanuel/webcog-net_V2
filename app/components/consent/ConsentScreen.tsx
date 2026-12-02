@@ -107,13 +107,12 @@ export default function ConsentScreen({
             Tujuan studi
           </h2>
           <p className="text-neutral-300">
-            Studi ini menginvestigasi apakah antarmuka web adaptif yang
-            menyederhanakan tampilan sebagai respons terhadap beban kognitif
-            yang terdeteksi dapat mengurangi beban kerja yang dirasakan dan
-            waktu penyelesaian tugas dibandingkan dengan baseline yang tenang
-            dan antarmuka dengan banyak gangguan statis. Anda akan menyelesaikan
-            tugas pemesanan penerbangan yang sama dalam tiga kondisi antarmuka
-            dan menilai beban kerja Anda setelah masing-masing kondisi.
+            Mempelajari dampak sistem antarmuka adaptif yang menyederhanakan 
+            tampilan sebagai respons terhadap beban kognitif yang terdeteksi 
+            dibandingkan dengan baseline tenang dan antarmuka dengan banyak 
+            gangguan statis. Anda akan menyelesaikan tugas pemesanan penerbangan 
+            yang sama dalam tiga kondisi antarmuka dan menilai beban kerja Anda 
+            setelah masing-masing kondisi.
           </p>
         </section>
 
@@ -149,14 +148,13 @@ export default function ConsentScreen({
             id={privacyId}
             className="text-lg font-semibold text-emerald-200"
           >
-            Privasi sejak desain
+            Privacy-by-design
           </h2>
           <p className="text-emerald-100/90">
-            Semua proses computer vision dan inferensi berjalan sepenuhnya di
-            browser Anda. Tidak ada rekaman video mentah dan tidak ada citra
-            biometrik yang pernah disimpan atau dikirimkan ke server mana pun.
-            Hanya tiga sinyal yang telah diproses di atas dan hasil tugas Anda
-            yang disimpan, dan semuanya tetap berada di perangkat ini.
+            Semua proses inferensi berjalan sepenuhnya di browser Anda. 
+            Tidak ada rekaman video ataupun citra biometrik yang disimpan 
+            atau dikirimkan ke server mana pun. Hanya sinyal dan hasil tugas 
+            yang akan diproses dan disimpan di perangkat ini.
           </p>
         </section>
 
@@ -178,8 +176,8 @@ export default function ConsentScreen({
         </div>
 
         <p className="text-sm text-neutral-500">
-          Kamera web hanya diminta setelah Anda memberikan persetujuan. Menolak
-          mengakhiri sesi dan tidak pernah meminta akses kamera.
+          Kamera web hanya diberikan setelah Anda menyetujui. Menolak 
+          akses akan mengakhiri sesi dan tidak memberikan akses kamera.
         </p>
       </section>
     </main>
