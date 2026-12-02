@@ -242,7 +242,7 @@ export default function CalibrationStep({ onComplete }: CalibrationStepProps) {
             </li>
             <li className="flex items-start gap-2">
               <span aria-hidden="true" className="mt-0.5 text-emerald-400">✓</span>
-              Tidak ada video yang disimpan — hanya nilai numerik skalar per frame.
+              Tidak ada video yang disimpan.
             </li>
           </ul>
 
