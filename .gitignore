@@ -27,6 +27,9 @@ yarn-error.log*
 # env files
 .env*
 
+# Study data exports (keep directory, ignore actual CSV files)
+data/*.csv
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

@@ -43,6 +43,7 @@ import {
   type ScenarioId,
   type StudyRecord,
   type StudySession,
+  type RespondentData,
 } from "@/lib/harness/session";
 import { isValidOrder } from "@/lib/harness/latinSquare";
 import {
@@ -121,6 +122,12 @@ export interface StudyContextValue {
    * pipeline uses (Req 4.3), or 0 before it has loaded.
    */
   getModelSizeBytes: () => number;
+
+  /**
+   * Store the participant's demographic data collected via the respondent form.
+   * Must be called after consent and before calibration.
+   */
+  setRespondent: (data: RespondentData) => void;
 
   /**
    * Store the personalised blink-detection threshold derived from the
@@ -304,6 +311,11 @@ export function StudyProvider({
     refresh();
   }, [refresh]);
 
+  const setRespondent = useCallback((data: RespondentData) => {
+    storeRef.current?.setRespondent(data);
+    refresh();
+  }, [refresh]);
+
   const stopVision = useCallback(() => {
     pipelineRef.current?.stop();
   }, []);
@@ -383,6 +395,7 @@ export function StudyProvider({
       setModelSize,
       setBlinkThreshold,
       blinkThreshold,
+      setRespondent,
       getVisionPipeline,
       getModelSizeBytes,
       stopVision,
@@ -398,6 +411,7 @@ export function StudyProvider({
       setModelSize,
       setBlinkThreshold,
       blinkThreshold,
+      setRespondent,
       getVisionPipeline,
       getModelSizeBytes,
       stopVision,

@@ -1,35 +1,48 @@
 "use client";
 
 /**
- * `/study` — the Consent_Screen entry point for a Study_Session (Req 2),
- * followed by the EAR calibration step.
+ * `/study` — the entry point for a Study_Session.
  *
- * Flow:
- *  1. ConsentScreen  →  handleConsent() calls grantConsent() + sets phase="calibration"
- *  2. CalibrationStep  →  handleCalibrationComplete() stores the threshold,
- *     sets phase="navigating", then the effect pushes to /study/run
- *  3. (declined)  →  show ended-session message, no webcam ever requested
+ * Flow (phase state machine):
+ *  1. consent     → ConsentScreen  →  handleConsent() calls grantConsent(),
+ *                                      sets phase="respondent"
+ *  2. respondent  → RespondentForm →  handleRespondentSubmit() calls
+ *                                      setRespondent(), sets phase="calibration"
+ *  3. calibration → CalibrationStep → handleCalibrationComplete() stores the
+ *                                      EAR threshold, sets phase="navigating"
+ *  4. navigating  → effect pushes to /study/run
+ *  (declined)     → show ended-session message, no webcam ever requested
  *
- * The calibration step is inserted HERE (not in the run page) so the threshold
- * is stored in the provider before getVisionPipeline() is ever called for
- * Scenario C. Because getVisionPipeline() caches on first call, the threshold
- * must be finalised before that first call — and inserting calibration here,
- * between consent and the run flow, guarantees that ordering.
+ * The respondent form is inserted between consent and calibration so demographic
+ * data is collected after the participant has formally agreed but before any
+ * webcam access or cognitive-load measurement begins. The calibration step must
+ * still run before getVisionPipeline() is ever called (Scenario C), because
+ * getVisionPipeline() caches on first call and must receive the finalised
+ * blink threshold.
  */
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import ConsentScreen from "@/app/components/consent/ConsentScreen";
+import RespondentForm from "@/app/components/consent/RespondentForm";
 import CalibrationStep from "@/app/components/calibration/CalibrationStep";
 import { useStudy } from "@/app/components/study/StudyProvider";
 import type { CalibrationResult } from "@/lib/vision/calibration";
+import type { RespondentData } from "@/lib/harness/respondent";
 
-type StudyPagePhase = "consent" | "calibration" | "navigating";
+type StudyPagePhase = "consent" | "respondent" | "calibration" | "navigating";
 
 export default function StudyPage() {
   const router = useRouter();
-  const { ready, consentGranted, order, error, grantConsent, setBlinkThreshold } =
-    useStudy();
+  const {
+    ready,
+    consentGranted,
+    order,
+    error,
+    grantConsent,
+    setBlinkThreshold,
+    setRespondent,
+  } = useStudy();
   const [declined, setDeclined] = useState(false);
   const [phase, setPhase] = useState<StudyPagePhase>("consent");
 
@@ -41,16 +54,21 @@ export default function StudyPage() {
     }
   }, [phase, consentGranted, order, error, router]);
 
-  function handleConsent(timestamp: string) {
+  function handleConsent(timestamp: string): void {
     grantConsent(timestamp);
-    setPhase("calibration");
+    setPhase("respondent");
   }
 
-  function handleDecline() {
+  function handleDecline(): void {
     setDeclined(true);
   }
 
-  function handleCalibrationComplete(result: CalibrationResult) {
+  function handleRespondentSubmit(data: RespondentData): void {
+    setRespondent(data);
+    setPhase("calibration");
+  }
+
+  function handleCalibrationComplete(result: CalibrationResult): void {
     setBlinkThreshold(result);
     setPhase("navigating");
   }
@@ -93,6 +111,11 @@ export default function StudyPage() {
         </section>
       </main>
     );
+  }
+
+  // ── Respondent demographics form ──────────────────────────────────────────
+  if (phase === "respondent") {
+    return <RespondentForm onSubmit={handleRespondentSubmit} />;
   }
 
   // ── Calibration step ──────────────────────────────────────────────────────

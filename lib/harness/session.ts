@@ -13,6 +13,8 @@
  *    writes attempted before consent are rejected and leave state unchanged.
  */
 
+import type { RespondentData } from "@/lib/harness/respondent";
+
 export type ScenarioId = "A" | "B" | "C";
 
 export type ScenarioOrder = [ScenarioId, ScenarioId, ScenarioId];
@@ -77,7 +79,16 @@ export interface StudySession {
   calibrationMeanEar: number | null;
   /** Number of valid EAR samples used during calibration, or null when skipped. */
   calibrationSampleCount: number | null;
+  /**
+   * Demographic data collected from the respondent after consent but before
+   * calibration. null when the respondent form has not yet been submitted
+   * (or in sessions persisted before this feature was added).
+   */
+  respondent: RespondentData | null;
 }
+
+// Re-export RespondentData so consumers of session.ts can import it from one place.
+export type { RespondentData } from "@/lib/harness/respondent";
 
 /** Byte threshold (50 KB) at and above which the model size flag is set (Req 4.6). */
 export const MODEL_SIZE_LIMIT_BYTES = 51_200;
@@ -105,6 +116,7 @@ function createEmptySession(participantId: string, sessionId: string): StudySess
     calibratedBlinkThreshold: null,
     calibrationMeanEar: null,
     calibrationSampleCount: null,
+    respondent: null,
   };
 }
 
@@ -145,7 +157,8 @@ function isStudySession(value: unknown): value is StudySession {
     typeof v.modelSizeBytes === "number" &&
     typeof v.modelSizeExceeds === "boolean"
     // calibratedBlinkThreshold / calibrationMeanEar / calibrationSampleCount
-    // are optional — absent in sessions persisted before calibration was added.
+    // and respondent are optional — absent in sessions persisted before those
+    // features were added (forward-compat defaults applied in rehydrate).
   );
 }
 
@@ -191,6 +204,10 @@ export class SessionStore {
       }
       if (parsed.calibrationSampleCount === undefined) {
         parsed.calibrationSampleCount = null;
+      }
+      // Back-fill respondent field for sessions persisted before it was added.
+      if (parsed.respondent === undefined) {
+        parsed.respondent = null;
       }
       return parsed;
     } catch {
@@ -256,6 +273,20 @@ export class SessionStore {
     this.session.calibratedBlinkThreshold = threshold;
     this.session.calibrationMeanEar = meanEar;
     this.session.calibrationSampleCount = sampleCount;
+    this.persist();
+    return true;
+  }
+
+  /**
+   * Store (or overwrite) the participant's demographic data (Req respondent).
+   * Rejected before consent. Safe to call multiple times — the last call wins
+   * so a correction overwrites the previous entry.
+   *
+   * @returns true if stored; false if the write was rejected (no consent).
+   */
+  setRespondent(data: RespondentData): boolean {
+    if (!this.session.consentGranted) return false;
+    this.session.respondent = { ...data };
     this.persist();
     return true;
   }
@@ -327,5 +358,6 @@ function structuredCloneSession(session: StudySession): StudySession {
     ...session,
     scenarioOrder: session.scenarioOrder ? ([...session.scenarioOrder] as ScenarioOrder) : null,
     records,
+    respondent: session.respondent ? { ...session.respondent } : null,
   };
 }

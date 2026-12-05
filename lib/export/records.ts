@@ -65,6 +65,15 @@ export interface ExportRow {
   calibrationMeanEar: number | null;
   /** Number of valid EAR samples used at calibration, or null if skipped. */
   calibrationSampleCount: number | null;
+  // ── Respondent demographics ───────────────────────────────────────────────
+  /** Participant age in years, or null if demographic form was not submitted. */
+  respondentAge: number | null;
+  /** Province/region of origin, or null if demographic form was not submitted. */
+  respondentRegion: string | null;
+  /** Occupation, or null if demographic form was not submitted. */
+  respondentOccupation: string | null;
+  /** Self-reported average daily gadget usage, or null if not submitted. */
+  respondentGadgetUsage: string | null;
 }
 
 /**
@@ -96,6 +105,10 @@ export const EXPORT_COLUMNS: readonly (keyof ExportRow)[] = [
   "calibratedBlinkThreshold",
   "calibrationMeanEar",
   "calibrationSampleCount",
+  "respondentAge",
+  "respondentRegion",
+  "respondentOccupation",
+  "respondentGadgetUsage",
 ] as const;
 
 /** The result of flattening a session: ordered rows plus an empty-data flag. */
@@ -183,6 +196,10 @@ function toRow(session: StudySession, record: StudyRecord): ExportRow {
     calibratedBlinkThreshold: session.calibratedBlinkThreshold ?? null,
     calibrationMeanEar: session.calibrationMeanEar ?? null,
     calibrationSampleCount: session.calibrationSampleCount ?? null,
+    respondentAge: session.respondent?.age ?? null,
+    respondentRegion: session.respondent?.region ?? null,
+    respondentOccupation: session.respondent?.occupation ?? null,
+    respondentGadgetUsage: session.respondent?.gadgetUsage ?? null,
   };
 }
 
